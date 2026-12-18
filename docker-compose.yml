@@ -1,0 +1,41 @@
+# PrestaShop za lokalni demo / CI
+# Verzije su zakljucane - menjaj ih samo svesno.
+services:
+  db:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_DATABASE: prestashop
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-padmin"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  prestashop:
+    image: prestashop/prestashop:8.2.9
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      DB_SERVER: db
+      DB_NAME: prestashop
+      DB_USER: root
+      DB_PASSWD: admin
+      PS_INSTALL_AUTO: 1
+      PS_DOMAIN: localhost:8080
+      PS_FOLDER_ADMIN: admin-dev
+      PS_LANGUAGE: en
+      PS_COUNTRY: US
+      ADMIN_MAIL: demo@example.com
+      ADMIN_PASSWD: demo_admin_123
+    volumes:
+      - ps_data:/var/www/html
+
+volumes:
+  db_data:
+  ps_data:
