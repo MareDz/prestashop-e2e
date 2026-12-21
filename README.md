@@ -12,29 +12,64 @@ Verzije su zaključane namerno. Menjaj ih samo svesno, jer promena verzije može
 
 ## Preduslovi
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+Docker sa `docker compose` komandom. Bilo koja od ovih varijanti radi isto:
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/): besplatan za ličnu upotrebu i male firme, a za veće firme traži licencu
+- [Colima](https://github.com/abiosoft/colima): besplatan i open source, bez grafičkog interfejsa
+- [Rancher Desktop](https://rancherdesktop.io/): besplatan i open source, sa grafičkim interfejsom
+
+Na službenom računaru prvo proveri šta je dozvoljeno.
+
+Provera da je Docker spreman:
+
+```bash
+docker compose version
+```
 
 ## Pokretanje
 
-```bash
-docker compose up -d
-```
+1. Pokreni Docker (otvori Docker Desktop ili Rancher Desktop, ili `colima start` za Colima).
+2. Uđi u folder repoa i podigni aplikaciju:
 
-Prvo pokretanje instalira PrestaShop i traje nekoliko minuta. Napredak:
+   ```bash
+   cd prestashop-e2e
+   docker compose up -d
+   ```
 
-```bash
-docker compose logs -f prestashop
-```
+3. Prvo pokretanje skida image-e i instalira PrestaShop, pa traje nekoliko minuta. Napredak pratiš sa:
 
-| | URL |
-|---|---|
-| Prodavnica | http://localhost:8080 |
-| Admin | http://localhost:8080/admin-dev |
+   ```bash
+   docker compose logs -f prestashop
+   ```
 
-Admin nalog (samo za lokal): `demo@example.com` / `demo_admin_123`.
+   Iz logova izlaziš sa `Ctrl+C`, a aplikacija nastavlja da radi. Svako sledeće pokretanje traje nekoliko sekundi.
 
-Gašenje (podaci ostaju): `docker compose down`
-Potpuno brisanje podataka: `docker compose down -v`
+4. Proveri da oba kontejnera (`db` i `prestashop`) imaju status `Up`:
+
+   ```bash
+   docker compose ps
+   ```
+
+5. Otvori u browseru:
+
+   | | URL |
+   |---|---|
+   | Prodavnica | http://localhost:8080 |
+   | Admin | http://localhost:8080/admin-dev |
+
+   Admin nalog (samo za lokal): `demo@example.com` / `demo_admin_123`.
+
+## Gašenje
+
+| Šta hoćeš | Komanda | Podaci |
+|---|---|---|
+| Ugasi aplikaciju | `docker compose down` | Ostaju |
+| Samo pauziraj kontejnere | `docker compose stop` (nastavak: `docker compose start`) | Ostaju |
+| Obriši sve i kreni od nule | `docker compose down -v` | **Brišu se**, sledeći `up -d` radi novu instalaciju |
+
+Gašenje Docker-a ili restart računara takođe zaustavlja aplikaciju, a podaci ostaju. Posle toga je ponovo podigneš sa `docker compose up -d`.
+
+Za Colima, kad završiš, ugasi i sam Docker: `colima stop`.
 
 ## Čisto stanje baze
 
