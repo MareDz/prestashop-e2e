@@ -10,6 +10,8 @@ Ovaj repo je jedino mesto na koje se oslanjaju svi demo projekti: definiše tač
 
 Verzije su zaključane namerno. Menjaj ih samo svesno, jer promena verzije može da promeni izgled stranica i polomi testove.
 
+**Kako sve ovo radi** (image-i, GHCR, workflow, lokalni build, rezerve, šta ako nešto nestane): [docs/KAKO-RADI.md](docs/KAKO-RADI.md).
+
 ## Preduslovi
 
 Docker sa `docker compose` komandom. Bilo koja od ovih varijanti radi isto:
@@ -35,6 +37,8 @@ docker compose version
    cd prestashop-e2e
    docker compose up -d
    ```
+
+   Image-i se povlače iz GHCR-a. Ako paketi nisu javni, prvo `docker login ghcr.io -u MareDz` (GitHub token sa `read:packages`). Ako povlačenje ne uspe, Compose sam napravi PrestaShop image iz `docker/prestashop/`.
 
 3. Prvo pokretanje skida image-e i instalira PrestaShop, pa traje nekoliko minuta. Napredak pratiš sa:
 
@@ -104,6 +108,8 @@ Sve što okruženju treba čuva se kod nas, na tri mesta. Workflow [`images`](.g
    Build traži samo PHP base image (`ghcr.io/maredz/php:8.1-apache-bookworm`) i Debian pakete. Ako ni GHCR kopija PHP image-a nije dostupna: `docker compose build --build-arg PHP_IMAGE=php:8.1-apache-bookworm prestashop`.
 
 Workflow posle podizanja proverava da prodavnica i admin rade, pa tek onda pravi `.tar.gz` kopije.
+
+Workflow **ne hostuje** aplikaciju: prodavnicu podiže na privremenom GitHub računaru samo da je proveri, pa ga briše. Aplikaciju vidiš samo tamo gde pokreneš `docker compose up -d`. Detalji: [docs/KAKO-RADI.md](docs/KAKO-RADI.md#workflow-images).
 
 ## Rezervna kopija PrestaShop zipa
 

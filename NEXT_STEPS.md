@@ -2,6 +2,8 @@
 
 Handoff za nastavak rada. Ako si Claude Code sesija koja ovo čita: ovo je stanje i plan, nastavi od "Šta je ostalo".
 
+Kako ceo setup radi: [docs/KAKO-RADI.md](docs/KAKO-RADI.md).
+
 ## Cilj projekta
 
 Demo UI i API test automatizacije u Pythonu nad PrestaShop prodavnicom.
