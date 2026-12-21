@@ -1,8 +1,12 @@
 # PrestaShop za lokalni demo / CI
 # Verzije su zakljucane - menjaj ih samo svesno.
+#
+# Image-i su nase kopije u GHCR (vidi .github/workflows/images.yml).
+# Ako GHCR image nije dostupan, napravi ga sam iz ovog repoa:
+#   docker compose build prestashop
 services:
   db:
-    image: mysql:8.0.46
+    image: ${MYSQL_IMAGE:-ghcr.io/maredz/mysql:8.0.46}
     environment:
       MYSQL_ROOT_PASSWORD: admin
       MYSQL_DATABASE: prestashop
@@ -15,7 +19,9 @@ services:
       retries: 30
 
   prestashop:
-    image: prestashop/prestashop:8.2.9
+    image: ${PS_IMAGE:-ghcr.io/maredz/prestashop:8.2.9}
+    build:
+      context: ./docker/prestashop
     depends_on:
       db:
         condition: service_healthy

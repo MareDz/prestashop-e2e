@@ -1,0 +1,140 @@
+# Pravi i cuva sve image-e koje okruzenje koristi, bez lokalnog Docker-a.
+# Pokretanje: GitHub -> Actions -> images -> Run workflow.
+#
+# 1. mirror  - kopira mysql, php base i zvanicni PrestaShop image u GHCR
+# 2. build   - pravi PrestaShop image iz docker/prestashop (amd64 + arm64)
+# 3. smoke   - podize okruzenje sa GHCR image-ima i proverava prodavnicu i admin
+# 4. archive - cuva image-e kao .tar.gz u GitHub Release-u images-8.2.9
+name: images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  REGISTRY: ghcr.io/maredz
+  # Izvori su zakljucani po digest-u, da kopija bude tacno ono sto je provereno.
+  MYSQL_SRC: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+  PHP_SRC: php:8.1-apache-bookworm@sha256:a935f4a5717427519337269d5d1c89968cc27ab84d1c8d5d7b5363672d800cd5
+  PS_UPSTREAM_SRC: prestashop/prestashop:8.2.9@sha256:05f4a15cee2a0480cd8602f97efbcef8262517d5a3030b661786ff71fe8fcd16
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Kopiraj image-e u GHCR (preskoci one koji vec postoje)
+        run: |
+          copy() {
+            if docker buildx imagetools inspect "$2" > /dev/null 2>&1; then
+              echo "Vec postoji: $2"
+            else
+              docker buildx imagetools create -t "$2" "$1"
+              echo "Kopirano: $1 -> $2"
+            fi
+          }
+          copy "$MYSQL_SRC"       "$REGISTRY/mysql:8.0.46"
+          copy "$PHP_SRC"         "$REGISTRY/php:8.1-apache-bookworm"
+          copy "$PS_UPSTREAM_SRC" "$REGISTRY/prestashop:8.2.9-upstream"
+
+  build:
+    needs: mirror
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: docker/prestashop
+          platforms: linux/amd64,linux/arm64
+          build-args: PHP_IMAGE=${{ env.REGISTRY }}/php:8.1-apache-bookworm
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: ${{ env.REGISTRY }}/prestashop:8.2.9
+          push: true
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ["8.2.9", "8.2.9-upstream"]
+    env:
+      PS_IMAGE: ghcr.io/maredz/prestashop:${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Podigni okruzenje
+        run: docker compose up -d --no-build
+      - name: Sacekaj instalaciju i proveri prodavnicu i admin
+        run: |
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          echo "Prodavnica: $code"
+          [ "$code" = "200" ] || { docker compose logs prestashop | tail -100; exit 1; }
+          curl -sf http://localhost:8080/ | grep -qi prestashop
+          admin=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/admin-dev/)
+          echo "Admin: $admin"
+          case "$admin" in 200|302) ;; *) exit 1 ;; esac
+      - name: Snapshot ciste baze
+        if: matrix.tag == '8.2.9'
+        run: ./scripts/db-snapshot.sh
+      - uses: actions/upload-artifact@v4
+        if: matrix.tag == '8.2.9'
+        with:
+          name: clean-db
+          path: backup/clean-db.sql
+      - name: Commituj snapshot ako jos ne postoji u repou
+        if: matrix.tag == '8.2.9'
+        run: |
+          if git ls-files --error-unmatch backup/clean-db.sql > /dev/null 2>&1; then
+            echo "backup/clean-db.sql vec postoji u repou, ne menjam ga."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f backup/clean-db.sql
+          git commit -m "Snapshot ciste baze posle instalacije (PrestaShop 8.2.9)"
+          git push origin "HEAD:${{ github.ref_name }}"
+
+  archive:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Sacuvaj image-e u .tar.gz
+        run: ./scripts/save-images.sh
+      - name: Postavi u GitHub Release images-8.2.9
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view images-8.2.9 > /dev/null 2>&1 || gh release create images-8.2.9 \
+            --title "Docker image-i 8.2.9 (rezerva)" \
+            --notes "Rezervna kopija image-a. Vracanje: gunzip -c images-<arch>.tar.gz | docker load"
+          gh release upload images-8.2.9 backup/images-amd64.tar.gz backup/images-arm64.tar.gz --clobber

@@ -5,8 +5,8 @@ Ovaj repo je jedino mesto na koje se oslanjaju svi demo projekti: definiše tač
 
 | Komponenta | Verzija |
 |---|---|
-| PrestaShop | `prestashop/prestashop:8.2.9` (classic tema) |
-| MySQL | `mysql:8.0.46` |
+| PrestaShop | `ghcr.io/maredz/prestashop:8.2.9` (classic tema), pravimo ga sami iz `docker/prestashop/` |
+| MySQL | `ghcr.io/maredz/mysql:8.0.46` (kopija zvaničnog `mysql:8.0.46`) |
 
 Verzije su zaključane namerno. Menjaj ih samo svesno, jer promena verzije može da promeni izgled stranica i polomi testove.
 
@@ -73,13 +73,7 @@ Za Colima, kad završiš, ugasi i sam Docker: `colima stop`.
 
 ## Čisto stanje baze
 
-Odmah posle prve instalacije, jednom:
-
-```bash
-./scripts/db-snapshot.sh
-```
-
-Napravi `backup/clean-db.sql`. Taj fajl commituj, da svi demoi kreću iz istog stanja.
+`backup/clean-db.sql` je stanje baze odmah posle instalacije. Workflow `images` ga pravi i commituje sam, ako još ne postoji. Ručno, posle prve instalacije: `./scripts/db-snapshot.sh`.
 
 Pre svakog test runa:
 
@@ -87,38 +81,38 @@ Pre svakog test runa:
 ./scripts/db-reset.sh
 ```
 
-## Rezervna kopija image-a
+## Odakle dolaze image-i
 
-Ako image-i nestanu sa Docker Hub-a, ovo omogućava da se aplikacija i dalje pokreće:
+Sve što okruženju treba čuva se kod nas, na tri mesta. Workflow [`images`](.github/workflows/images.yml) (GitHub → Actions → images → Run workflow) pravi sve, bez lokalnog Docker-a:
 
-```bash
-./scripts/save-images.sh
-```
+1. **GHCR** (glavno mesto, koriste ga `docker-compose.yml` i CI):
+   - `ghcr.io/maredz/prestashop:8.2.9`: napravljen iz `docker/prestashop/` u ovom repou
+   - `ghcr.io/maredz/prestashop:8.2.9-upstream`: kopija zvaničnog `prestashop/prestashop:8.2.9`
+   - `ghcr.io/maredz/mysql:8.0.46` i `ghcr.io/maredz/php:8.1-apache-bookworm`: kopije zvaničnih image-a
+2. **GitHub Release [`images-8.2.9`](https://github.com/MareDz/prestashop-e2e/releases/tag/images-8.2.9)**: `images-amd64.tar.gz` i `images-arm64.tar.gz`. Ako i GHCR nestane:
 
-Pravi `backup/images-amd64.tar` (CI, serveri) i `backup/images-arm64.tar` (Apple Silicon). Fajlovi su veliki i ne idu u git. Čuvaj ih na disku ili u cloud-u.
+   ```bash
+   gunzip -c images-arm64.tar.gz | docker load   # Apple Silicon; amd64 za Intel, Windows i CI
+   ```
 
-Vraćanje na drugoj mašini:
+3. **Izvor u ovom repou**: `docker/prestashop/Dockerfile` sa svim skriptama. PrestaShop zip se skida iz release-a ispod i proverava SHA256. Build iz izvora:
 
-```bash
-docker load -i backup/images-amd64.tar
-docker tag prestashop/prestashop:8.2.9-amd64 prestashop/prestashop:8.2.9
-docker tag mysql:8.0.46-amd64 mysql:8.0.46
-```
+   ```bash
+   docker compose build prestashop
+   ```
+
+   Build traži samo PHP base image (`ghcr.io/maredz/php:8.1-apache-bookworm`) i Debian pakete. Ako ni GHCR kopija PHP image-a nije dostupna: `docker compose build --build-arg PHP_IMAGE=php:8.1-apache-bookworm prestashop`.
+
+Workflow posle podizanja proverava da prodavnica i admin rade, pa tek onda pravi `.tar.gz` kopije.
 
 ## Rezervna kopija PrestaShop zipa
 
-Image `prestashop/prestashop` se pravi iz Dockerfile-a koji skida zvanični zip sa PrestaShop servera. Kopija tog zipa je sačuvana kao GitHub Release u ovom repou:
+Kopija zvaničnog zipa je sačuvana kao GitHub Release u ovom repou, i iz nje se pravi image:
 
 - Release: [`prestashop-8.2.9`](https://github.com/MareDz/prestashop-e2e/releases/tag/prestashop-8.2.9)
 - SHA256: `fdf5c1134404369d765a9f8c611af63da0d176c2d316a12f7725a84bd6bedf0d`
 
-Ako image i zip nestanu sa PrestaShop strane, image se pravi sam iz forka [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker):
-
-1. U `images/8.2.9/8.1-apache/Dockerfile` zameni `ADD https://api.prestashop-project.org/assets/prestashop/8.2.9/prestashop.zip` linkom na zip iz release-a gore.
-2. Base image `prestashop/base:8.1-apache` se pravi iz `base/images/8.1-apache/` u istom forku, ako i on nestane.
-3. Pokreni `docker build` u tom folderu i u `docker-compose.yml` koristi dobijeni image.
-
 ## Povezani repoi (rezerva)
 
-- [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker): fork `PrestaShop/docker` (Dockerfile-ovi)
+- [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker): fork `PrestaShop/docker` (Dockerfile-ovi; `docker/prestashop/` je spojen iz commita `5351c05`)
 - [MareDz/PrestaShopSource](https://github.com/MareDz/PrestaShopSource): fork `PrestaShop/PrestaShop` (source kod, grana `8.2.x`)
