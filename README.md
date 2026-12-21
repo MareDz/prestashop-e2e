@@ -105,6 +105,19 @@ docker tag prestashop/prestashop:8.2.9-amd64 prestashop/prestashop:8.2.9
 docker tag mysql:8.0.46-amd64 mysql:8.0.46
 ```
 
+## Rezervna kopija PrestaShop zipa
+
+Image `prestashop/prestashop` se pravi iz Dockerfile-a koji skida zvanični zip sa PrestaShop servera. Kopija tog zipa je sačuvana kao GitHub Release u ovom repou:
+
+- Release: [`prestashop-8.2.9`](https://github.com/MareDz/prestashop-e2e/releases/tag/prestashop-8.2.9)
+- SHA256: `fdf5c1134404369d765a9f8c611af63da0d176c2d316a12f7725a84bd6bedf0d`
+
+Ako image i zip nestanu sa PrestaShop strane, image se pravi sam iz forka [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker):
+
+1. U `images/8.2.9/8.1-apache/Dockerfile` zameni `ADD https://api.prestashop-project.org/assets/prestashop/8.2.9/prestashop.zip` linkom na zip iz release-a gore.
+2. Base image `prestashop/base:8.1-apache` se pravi iz `base/images/8.1-apache/` u istom forku, ako i on nestane.
+3. Pokreni `docker build` u tom folderu i u `docker-compose.yml` koristi dobijeni image.
+
 ## Povezani repoi (rezerva)
 
 - [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker): fork `PrestaShop/docker` (Dockerfile-ovi)
