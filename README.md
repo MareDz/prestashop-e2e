@@ -63,4 +63,6 @@ In a demo repo's GitHub Actions workflow: check out this repo, start it and rese
 
 - [x] Environment with pinned versions, our own image build and backups (GHCR, Releases, source)
 - [x] `images` workflow passed, packages public, clean database snapshot committed
-- [ ] Run the store locally on a machine with Docker and open the store and admin
+- [x] Recovery from source verified on 2026-12-22: image built locally from `docker/prestashop/` with `api.prestashop-project.org` blocked, zip SHA256 `OK`, store `200`, admin login works ([how](docs/HOW-IT-WORKS.md#scenarios))
+- [ ] Run the store locally from the GHCR images (`docker compose up -d --no-build`)
+- [ ] Recovery from the `.tar.gz` in the Release `images-8.2.9`
