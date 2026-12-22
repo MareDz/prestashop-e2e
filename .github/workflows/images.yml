@@ -2,13 +2,19 @@
 # Run it: GitHub -> Actions -> images -> Run workflow.
 #
 # 1. mirror  - copies the mysql, php base and official PrestaShop images to GHCR
-# 2. build   - builds the PrestaShop image from docker/prestashop (amd64 + arm64)
+# 2. build   - builds the PrestaShop image from docker/prestashop (amd64 + arm64),
+#              skipped if it already exists, unless the "rebuild" option is checked
 # 3. smoke   - starts the environment with the GHCR images and checks the store and admin
 # 4. archive - stores the images as .tar.gz in the GitHub Release images-8.2.9
 name: images
 
 on:
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: "Rebuild and overwrite ghcr.io/maredz/prestashop:8.2.9 even if it already exists"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -61,7 +67,18 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check whether the image already exists
+        id: existing
+        run: |
+          if [ "${{ inputs.rebuild }}" != "true" ] && \
+             docker buildx imagetools inspect "$REGISTRY/prestashop:8.2.9" > /dev/null 2>&1; then
+            echo "Already exists, skipping the build: $REGISTRY/prestashop:8.2.9 (run with 'rebuild' to overwrite it)"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/build-push-action@v6
+        if: steps.existing.outputs.skip != 'true'
         with:
           context: docker/prestashop
           platforms: linux/amd64,linux/arm64

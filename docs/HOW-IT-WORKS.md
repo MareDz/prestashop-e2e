@@ -140,9 +140,9 @@ GitHub lends a temporary Linux machine and runs these jobs in order:
 | Job | What it does |
 |---|---|
 | `mirror` | Copies the official images to our GHCR: `mysql:8.0.46`, `php:8.1-apache-bookworm` and `prestashop:8.2.9` (as `8.2.9-upstream`). Sources are pinned by digest. Skips the ones that already exist. |
-| `build` | Builds `ghcr.io/maredz/prestashop:8.2.9` from `docker/prestashop/`, for amd64 and arm64. arm64 runs through emulation and takes about half an hour. |
+| `build` | Builds `ghcr.io/maredz/prestashop:8.2.9` from `docker/prestashop/`, for amd64 and arm64. arm64 runs through emulation and takes about half an hour. **Skipped if the image already exists**, so a re-run never replaces the verified image. To build and overwrite it on purpose, check **rebuild** in the Run workflow dialog. |
 | `smoke` | Starts the store with the GHCR images (once with our build, once with `8.2.9-upstream`), checks that the store and admin respond, takes a clean database snapshot and commits it if it does not exist yet. |
-| `archive` | Saves the images as `.tar.gz` in the Release `images-8.2.9`. |
+| `archive` | Saves the images as `.tar.gz` in the Release `images-8.2.9`, one file per architecture, each containing only its own platform. Replaces the files from a previous run. |
 
 When the workflow finishes, the temporary machine is deleted.
 
@@ -265,7 +265,7 @@ Do this rarely and deliberately, because a new version can change pages and brea
 
    That is `docker-compose.yml`, the workflow, `scripts/save-images.sh` and the documentation.
 4. Delete `backup/clean-db.sql` so the workflow creates a new snapshot.
-5. Run the `images` workflow and check that everything is green.
+5. Run the `images` workflow and check that everything is green. With a new tag the build runs anyway; check **rebuild** only if you are rebuilding a tag that already exists.
 6. Update `ref` in the demo repos when they are ready for the new version.
 
 ## Troubleshooting
