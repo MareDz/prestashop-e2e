@@ -1,10 +1,10 @@
-# Pravi i cuva sve image-e koje okruzenje koristi, bez lokalnog Docker-a.
-# Pokretanje: GitHub -> Actions -> images -> Run workflow.
+# Builds and stores every image the environment uses, without a local Docker.
+# Run it: GitHub -> Actions -> images -> Run workflow.
 #
-# 1. mirror  - kopira mysql, php base i zvanicni PrestaShop image u GHCR
-# 2. build   - pravi PrestaShop image iz docker/prestashop (amd64 + arm64)
-# 3. smoke   - podize okruzenje sa GHCR image-ima i proverava prodavnicu i admin
-# 4. archive - cuva image-e kao .tar.gz u GitHub Release-u images-8.2.9
+# 1. mirror  - copies the mysql, php base and official PrestaShop images to GHCR
+# 2. build   - builds the PrestaShop image from docker/prestashop (amd64 + arm64)
+# 3. smoke   - starts the environment with the GHCR images and checks the store and admin
+# 4. archive - stores the images as .tar.gz in the GitHub Release images-8.2.9
 name: images
 
 on:
@@ -16,7 +16,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io/maredz
-  # Izvori su zakljucani po digest-u, da kopija bude tacno ono sto je provereno.
+  # Sources are pinned by digest, so each copy is exactly what was verified.
   MYSQL_SRC: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
   PHP_SRC: php:8.1-apache-bookworm@sha256:a935f4a5717427519337269d5d1c89968cc27ab84d1c8d5d7b5363672d800cd5
   PS_UPSTREAM_SRC: prestashop/prestashop:8.2.9@sha256:05f4a15cee2a0480cd8602f97efbcef8262517d5a3030b661786ff71fe8fcd16
@@ -31,18 +31,18 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Kopiraj image-e u GHCR (preskoci one koji vec postoje)
+      - name: Copy images to GHCR (skip the ones that already exist)
         run: |
           copy() {
             if docker buildx imagetools inspect "$2" > /dev/null 2>&1; then
-              echo "Vec postoji: $2"
+              echo "Already exists: $2"
             else
-              # Anotacija source povezuje novi GHCR paket sa ovim repoom,
-              # inace GITHUB_TOKEN nema pravo upisa u njega (403 denied).
+              # The source annotation links a new GHCR package to this repo,
+              # otherwise GITHUB_TOKEN has no write access to it (403 denied).
               docker buildx imagetools create \
                 --annotation "index:org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
                 -t "$2" "$1"
-              echo "Kopirano: $1 -> $2"
+              echo "Copied: $1 -> $2"
             fi
           }
           copy "$MYSQL_SRC"       "$REGISTRY/mysql:8.0.46"
@@ -86,22 +86,22 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Podigni okruzenje
+      - name: Start the environment
         run: docker compose up -d --no-build
-      - name: Sacekaj instalaciju i proveri prodavnicu i admin
+      - name: Wait for the installation and check the store and admin
         run: |
           for i in $(seq 1 90); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
             [ "$code" = "200" ] && break
             sleep 10
           done
-          echo "Prodavnica: $code"
+          echo "Store: $code"
           [ "$code" = "200" ] || { docker compose logs prestashop | tail -100; exit 1; }
           curl -sf http://localhost:8080/ | grep -qi prestashop
           admin=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/admin-dev/)
           echo "Admin: $admin"
           case "$admin" in 200|302) ;; *) exit 1 ;; esac
-      - name: Snapshot ciste baze
+      - name: Snapshot the clean database
         if: matrix.tag == '8.2.9'
         run: ./scripts/db-snapshot.sh
       - uses: actions/upload-artifact@v4
@@ -109,17 +109,17 @@ jobs:
         with:
           name: clean-db
           path: backup/clean-db.sql
-      - name: Commituj snapshot ako jos ne postoji u repou
+      - name: Commit the snapshot if it is not in the repo yet
         if: matrix.tag == '8.2.9'
         run: |
           if git ls-files --error-unmatch backup/clean-db.sql > /dev/null 2>&1; then
-            echo "backup/clean-db.sql vec postoji u repou, ne menjam ga."
+            echo "backup/clean-db.sql is already in the repo, leaving it unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f backup/clean-db.sql
-          git commit -m "Snapshot ciste baze posle instalacije (PrestaShop 8.2.9)"
+          git commit -m "Clean database snapshot after installation (PrestaShop 8.2.9)"
           git push origin "HEAD:${{ github.ref_name }}"
 
   archive:
@@ -132,13 +132,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Sacuvaj image-e u .tar.gz
+      - name: Save the images as .tar.gz
         run: ./scripts/save-images.sh
-      - name: Postavi u GitHub Release images-8.2.9
+      - name: Upload to the GitHub Release images-8.2.9
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view images-8.2.9 > /dev/null 2>&1 || gh release create images-8.2.9 \
-            --title "Docker image-i 8.2.9 (rezerva)" \
-            --notes "Rezervna kopija image-a. Vracanje: gunzip -c images-<arch>.tar.gz | docker load"
+            --title "Docker images 8.2.9 (backup)" \
+            --notes "Backup copy of the images. Restore: gunzip -c images-<arch>.tar.gz | docker load"
           gh release upload images-8.2.9 backup/images-amd64.tar.gz backup/images-arm64.tar.gz --clobber

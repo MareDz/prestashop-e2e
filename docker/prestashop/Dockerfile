@@ -1,13 +1,13 @@
-# PrestaShop 8.2.9 image, koji pravimo sami, bez ičega sa PrestaShop strane.
+# PrestaShop 8.2.9 image, built by us, with nothing fetched from PrestaShop's side.
 #
-# Spojeno iz forka MareDz/PrestaDocker (commit 5351c05):
-#   base/images/8.1-apache/Dockerfile   -> prvi deo (PHP, Apache, skripte)
-#   images/8.2.9/8.1-apache/Dockerfile  -> drugi deo (PrestaShop zip)
-# Razlike u odnosu na original:
-#   - PHP base image se bira preko PHP_IMAGE (podrazumevano naša kopija u GHCR)
-#   - zip se skida iz našeg GitHub Release-a i proverava SHA256
+# Merged from the fork MareDz/PrestaDocker (commit 5351c05):
+#   base/images/8.1-apache/Dockerfile   -> first part (PHP, Apache, scripts)
+#   images/8.2.9/8.1-apache/Dockerfile  -> second part (PrestaShop zip)
+# Differences from the original:
+#   - the PHP base image is chosen with PHP_IMAGE (defaults to our copy in GHCR)
+#   - the zip is downloaded from our GitHub Release and its SHA256 is verified
 #
-# Ručni build: docker compose build prestashop
+# Manual build: docker compose build prestashop
 
 ARG PHP_IMAGE=ghcr.io/maredz/php:8.1-apache-bookworm
 FROM ${PHP_IMAGE}

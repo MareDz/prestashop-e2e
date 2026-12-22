@@ -1,126 +1,126 @@
 # prestashop-e2e
 
-Lokalno okruženje sa PrestaShop prodavnicom za demo UI i API testova.
-Ovaj repo je jedino mesto na koje se oslanjaju svi demo projekti: definiše tačnu verziju aplikacije i kako se podiže.
+A local PrestaShop store for demoing UI and API test automation.
+This repo is the single place every demo project relies on: it defines the exact application version and how to start it.
 
-| Komponenta | Verzija |
+| Component | Version |
 |---|---|
-| PrestaShop | `ghcr.io/maredz/prestashop:8.2.9` (classic tema), pravimo ga sami iz `docker/prestashop/` |
-| MySQL | `ghcr.io/maredz/mysql:8.0.46` (kopija zvaničnog `mysql:8.0.46`) |
+| PrestaShop | `ghcr.io/maredz/prestashop:8.2.9` (classic theme), built by us from `docker/prestashop/` |
+| MySQL | `ghcr.io/maredz/mysql:8.0.46` (copy of the official `mysql:8.0.46`) |
 
-Verzije su zaključane namerno. Menjaj ih samo svesno, jer promena verzije može da promeni izgled stranica i polomi testove.
+Versions are pinned on purpose. Change them only deliberately, because a new version can change how pages look and break the tests.
 
-**Prvi put ovde?** Počni od [docs/VODIC.md](docs/VODIC.md): cilj projekta, šta je urađeno i zašto, i pokretanje od nule.
+**New here?** Start with [docs/GUIDE.md](docs/GUIDE.md): the project's goal, what was done and why, and how to run it from scratch.
 
-**Kako sve ovo radi** (image-i, GHCR, workflow, lokalni build, rezerve, šta ako nešto nestane): [docs/KAKO-RADI.md](docs/KAKO-RADI.md).
+**How it all works** (images, GHCR, the workflow, local builds, backups, what if something disappears): [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
-## Preduslovi
+## Prerequisites
 
-Docker sa `docker compose` komandom. Bilo koja od ovih varijanti radi isto:
+Docker with the `docker compose` command. Any of these works the same way:
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/): besplatan za ličnu upotrebu i male firme, a za veće firme traži licencu
-- [Colima](https://github.com/abiosoft/colima): besplatan i open source, bez grafičkog interfejsa
-- [Rancher Desktop](https://rancherdesktop.io/): besplatan i open source, sa grafičkim interfejsom
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/): free for personal use and small businesses, larger companies need a paid license
+- [Colima](https://github.com/abiosoft/colima): free and open source, no graphical interface
+- [Rancher Desktop](https://rancherdesktop.io/): free and open source, with a graphical interface
 
-Na službenom računaru prvo proveri šta je dozvoljeno.
+On a work computer, check what is allowed first.
 
-Provera da je Docker spreman:
+Check that Docker is ready:
 
 ```bash
 docker compose version
 ```
 
-## Pokretanje
+## Starting
 
-1. Pokreni Docker (otvori Docker Desktop ili Rancher Desktop, ili `colima start` za Colima).
-2. Uđi u folder repoa i podigni aplikaciju:
+1. Start Docker (open Docker Desktop or Rancher Desktop, or run `colima start` for Colima).
+2. Go to the repo folder and start the application:
 
    ```bash
    cd prestashop-e2e
    docker compose up -d
    ```
 
-   Image-i se povlače iz GHCR-a. Ako paketi nisu javni, prvo `docker login ghcr.io -u MareDz` (GitHub token sa `read:packages`). Ako povlačenje ne uspe, Compose sam napravi PrestaShop image iz `docker/prestashop/`.
+   The images are pulled from GHCR. If the packages are not public, run `docker login ghcr.io -u MareDz` first (GitHub token with `read:packages`). If the pull fails, Compose builds the PrestaShop image from `docker/prestashop/` itself.
 
-3. Prvo pokretanje skida image-e i instalira PrestaShop, pa traje nekoliko minuta. Napredak pratiš sa:
+3. The first start downloads the images and installs PrestaShop, so it takes a few minutes. Follow the progress with:
 
    ```bash
    docker compose logs -f prestashop
    ```
 
-   Iz logova izlaziš sa `Ctrl+C`, a aplikacija nastavlja da radi. Svako sledeće pokretanje traje nekoliko sekundi.
+   Leave the logs with `Ctrl+C`; the application keeps running. Every later start takes a few seconds.
 
-4. Proveri da oba kontejnera (`db` i `prestashop`) imaju status `Up`:
+4. Check that both containers (`db` and `prestashop`) are `Up`:
 
    ```bash
    docker compose ps
    ```
 
-5. Otvori u browseru:
+5. Open in the browser:
 
    | | URL |
    |---|---|
-   | Prodavnica | http://localhost:8080 |
+   | Store | http://localhost:8080 |
    | Admin | http://localhost:8080/admin-dev |
 
-   Admin nalog (samo za lokal): `demo@example.com` / `demo_admin_123`.
+   Admin account (local only): `demo@example.com` / `demo_admin_123`.
 
-## Gašenje
+## Stopping
 
-| Šta hoćeš | Komanda | Podaci |
+| What you want | Command | Data |
 |---|---|---|
-| Ugasi aplikaciju | `docker compose down` | Ostaju |
-| Samo pauziraj kontejnere | `docker compose stop` (nastavak: `docker compose start`) | Ostaju |
-| Obriši sve i kreni od nule | `docker compose down -v` | **Brišu se**, sledeći `up -d` radi novu instalaciju |
+| Stop the application | `docker compose down` | Kept |
+| Just pause the containers | `docker compose stop` (resume: `docker compose start`) | Kept |
+| Delete everything and start over | `docker compose down -v` | **Deleted**, the next `up -d` does a fresh install |
 
-Gašenje Docker-a ili restart računara takođe zaustavlja aplikaciju, a podaci ostaju. Posle toga je ponovo podigneš sa `docker compose up -d`.
+Quitting Docker or restarting the computer also stops the application, and the data is kept. Start it again with `docker compose up -d`.
 
-Za Colima, kad završiš, ugasi i sam Docker: `colima stop`.
+With Colima, stop Docker itself when you are done: `colima stop`.
 
-## Čisto stanje baze
+## Clean database state
 
-`backup/clean-db.sql` je stanje baze odmah posle instalacije. Workflow `images` ga pravi i commituje sam, ako još ne postoji. Ručno, posle prve instalacije: `./scripts/db-snapshot.sh`.
+`backup/clean-db.sql` is the database state right after installation. The `images` workflow creates and commits it if it does not exist yet. Manually, after the first install: `./scripts/db-snapshot.sh`.
 
-Pre svakog test runa:
+Before each test run:
 
 ```bash
 ./scripts/db-reset.sh
 ```
 
-## Odakle dolaze image-i
+## Where the images come from
 
-Sve što okruženju treba čuva se kod nas, na tri mesta. Workflow [`images`](.github/workflows/images.yml) (GitHub → Actions → images → Run workflow) pravi sve, bez lokalnog Docker-a:
+Everything the environment needs is stored on our side, in three places. The [`images`](.github/workflows/images.yml) workflow (GitHub → Actions → images → Run workflow) creates all of it, without a local Docker:
 
-1. **GHCR** (glavno mesto, koriste ga `docker-compose.yml` i CI):
-   - `ghcr.io/maredz/prestashop:8.2.9`: napravljen iz `docker/prestashop/` u ovom repou
-   - `ghcr.io/maredz/prestashop:8.2.9-upstream`: kopija zvaničnog `prestashop/prestashop:8.2.9`
-   - `ghcr.io/maredz/mysql:8.0.46` i `ghcr.io/maredz/php:8.1-apache-bookworm`: kopije zvaničnih image-a
-2. **GitHub Release [`images-8.2.9`](https://github.com/MareDz/prestashop-e2e/releases/tag/images-8.2.9)**: `images-amd64.tar.gz` i `images-arm64.tar.gz`. Ako i GHCR nestane:
+1. **GHCR** (the main place, used by `docker-compose.yml` and CI):
+   - `ghcr.io/maredz/prestashop:8.2.9`: built from `docker/prestashop/` in this repo
+   - `ghcr.io/maredz/prestashop:8.2.9-upstream`: copy of the official `prestashop/prestashop:8.2.9`
+   - `ghcr.io/maredz/mysql:8.0.46` and `ghcr.io/maredz/php:8.1-apache-bookworm`: copies of the official images
+2. **GitHub Release [`images-8.2.9`](https://github.com/MareDz/prestashop-e2e/releases/tag/images-8.2.9)**: `images-amd64.tar.gz` and `images-arm64.tar.gz`. If GHCR disappears too:
 
    ```bash
-   gunzip -c images-arm64.tar.gz | docker load   # Apple Silicon; amd64 za Intel, Windows i CI
+   gunzip -c images-arm64.tar.gz | docker load   # Apple Silicon; amd64 for Intel, Windows and CI
    ```
 
-3. **Izvor u ovom repou**: `docker/prestashop/Dockerfile` sa svim skriptama. PrestaShop zip se skida iz release-a ispod i proverava SHA256. Build iz izvora:
+3. **Source in this repo**: `docker/prestashop/Dockerfile` with all its scripts. The PrestaShop zip is downloaded from the release below and its SHA256 is verified. Build from source:
 
    ```bash
    docker compose build prestashop
    ```
 
-   Build traži samo PHP base image (`ghcr.io/maredz/php:8.1-apache-bookworm`) i Debian pakete. Ako ni GHCR kopija PHP image-a nije dostupna: `docker compose build --build-arg PHP_IMAGE=php:8.1-apache-bookworm prestashop`.
+   The build only needs the PHP base image (`ghcr.io/maredz/php:8.1-apache-bookworm`) and Debian packages. If the GHCR copy of the PHP image is not available either: `docker compose build --build-arg PHP_IMAGE=php:8.1-apache-bookworm prestashop`.
 
-Workflow posle podizanja proverava da prodavnica i admin rade, pa tek onda pravi `.tar.gz` kopije.
+After starting the environment, the workflow checks that the store and admin work, and only then creates the `.tar.gz` copies.
 
-Workflow **ne hostuje** aplikaciju: prodavnicu podiže na privremenom GitHub računaru samo da je proveri, pa ga briše. Aplikaciju vidiš samo tamo gde pokreneš `docker compose up -d`. Detalji: [docs/KAKO-RADI.md](docs/KAKO-RADI.md#workflow-images).
+The workflow **does not host** the application: it starts the store on a temporary GitHub machine only to check it, then deletes the machine. You only see the application where you run `docker compose up -d`. Details: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md#the-images-workflow).
 
-## Rezervna kopija PrestaShop zipa
+## Backup of the PrestaShop zip
 
-Kopija zvaničnog zipa je sačuvana kao GitHub Release u ovom repou, i iz nje se pravi image:
+A copy of the official zip is stored as a GitHub Release in this repo, and the image is built from it:
 
 - Release: [`prestashop-8.2.9`](https://github.com/MareDz/prestashop-e2e/releases/tag/prestashop-8.2.9)
 - SHA256: `fdf5c1134404369d765a9f8c611af63da0d176c2d316a12f7725a84bd6bedf0d`
 
-## Povezani repoi (rezerva)
+## Related repos (backup)
 
-- [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker): fork `PrestaShop/docker` (Dockerfile-ovi; `docker/prestashop/` je spojen iz commita `5351c05`)
-- [MareDz/PrestaShopSource](https://github.com/MareDz/PrestaShopSource): fork `PrestaShop/PrestaShop` (source kod, grana `8.2.x`)
+- [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker): fork of `PrestaShop/docker` (Dockerfiles; `docker/prestashop/` was merged from commit `5351c05`)
+- [MareDz/PrestaShopSource](https://github.com/MareDz/PrestaShopSource): fork of `PrestaShop/PrestaShop` (source code, branch `8.2.x`)

@@ -1,8 +1,8 @@
-# PrestaShop za lokalni demo / CI
-# Verzije su zakljucane - menjaj ih samo svesno.
+# PrestaShop for local demos / CI
+# Versions are pinned on purpose - change them only deliberately.
 #
-# Image-i su nase kopije u GHCR (vidi .github/workflows/images.yml).
-# Ako GHCR image nije dostupan, napravi ga sam iz ovog repoa:
+# The images are our own copies in GHCR (see .github/workflows/images.yml).
+# If a GHCR image is not available, build it yourself from this repo:
 #   docker compose build prestashop
 services:
   db:
