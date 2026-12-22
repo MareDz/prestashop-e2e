@@ -37,7 +37,11 @@ jobs:
             if docker buildx imagetools inspect "$2" > /dev/null 2>&1; then
               echo "Vec postoji: $2"
             else
-              docker buildx imagetools create -t "$2" "$1"
+              # Anotacija source povezuje novi GHCR paket sa ovim repoom,
+              # inace GITHUB_TOKEN nema pravo upisa u njega (403 denied).
+              docker buildx imagetools create \
+                --annotation "index:org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+                -t "$2" "$1"
               echo "Kopirano: $1 -> $2"
             fi
           }
