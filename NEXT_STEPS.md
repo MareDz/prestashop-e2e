@@ -27,10 +27,10 @@ Aplikacija mora da bude potpuno pod našom kontrolom: da radi i ako PrestaShop u
 
 ## Šta je ostalo
 
-1. **Pokrenuti workflow**: GitHub → Actions → images → Run workflow. Sva 4 joba moraju da budu zelena (build za arm64 ide kroz emulaciju i traje oko pola sata).
-2. **Učiniti pakete javnim**: GitHub → profil → Packages → za `prestashop`, `mysql` i `php`: Package settings → Change visibility → Public. Bez toga drugi računari moraju `docker login ghcr.io`.
-3. **Proveriti**: da je `backup/clean-db.sql` commitovan (workflow to radi sam) i da Release `images-8.2.9` ima oba `.tar.gz` fajla.
-4. **Lokalno** (kad postoji Docker): `docker compose up -d`, otvoriti http://localhost:8080 i http://localhost:8080/admin-dev.
-5. **Posle toga: testovi.** Kostur pytest projekta: Playwright sa POM stranicama (početna, proizvod, korpa, checkout), API testovi i GitHub Actions workflow koji diže okruženje i pokreće testove.
+- [x] **Workflow `images`** prošao 2026-12-22 (run [51017513023](https://github.com/MareDz/prestashop-e2e/actions/runs/51017513023)), sva 4 joba zelena, oba smoke testa (`8.2.9` i `8.2.9-upstream`) potvrdila da prodavnica i admin rade.
+- [x] **Paketi su javni**: `ghcr.io/maredz/prestashop` (`8.2.9`, `8.2.9-upstream`), `ghcr.io/maredz/mysql:8.0.46`, `ghcr.io/maredz/php:8.1-apache-bookworm` se povlače bez logina.
+- [x] **`backup/clean-db.sql`** je commitovan (workflow), i Release [`images-8.2.9`](https://github.com/MareDz/prestashop-e2e/releases/tag/images-8.2.9) ima `images-amd64.tar.gz` i `images-arm64.tar.gz`.
+- [ ] **Lokalno** (kad postoji Docker): `docker compose up -d`, otvoriti http://localhost:8080 i http://localhost:8080/admin-dev.
+- [ ] **Testovi.** Kostur pytest projekta: Playwright sa POM stranicama (početna, proizvod, korpa, checkout), API testovi i GitHub Actions workflow koji diže okruženje i pokreće testove.
 
 Kad je neki korak gotov, označi ga ovde ili obriši ovaj fajl kad sve bude završeno.
