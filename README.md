@@ -124,3 +124,10 @@ A copy of the official zip is stored as a GitHub Release in this repo, and the i
 
 - [MareDz/PrestaDocker](https://github.com/MareDz/PrestaDocker): fork of `PrestaShop/docker` (Dockerfiles; `docker/prestashop/` was merged from commit `5351c05`)
 - [MareDz/PrestaShopSource](https://github.com/MareDz/PrestaShopSource): fork of `PrestaShop/PrestaShop` (source code, branch `8.2.x`)
+
+## Status
+
+- [x] Environment with pinned versions, our own image build and backups (GHCR, Releases, source)
+- [x] `images` workflow passed, packages public, clean database snapshot committed
+- [ ] Run the store locally on a machine with Docker and open the store and admin
+- [ ] Test automation: pytest, Playwright (UI, Page Object Model), API tests, Allure, GitHub Actions (plan in [docs/GUIDE.md](docs/GUIDE.md#9-what-comes-next))

@@ -165,7 +165,7 @@ fdf5c1134404369d765a9f8c611af63da0d176c2d316a12f7725a84bd6bedf0d
 
 ### Step 9: Documentation
 
-The README (day-to-day commands), [HOW-IT-WORKS.md](HOW-IT-WORKS.md) (technical reference), [NEXT_STEPS.md](../NEXT_STEPS.md) (state and plan, also for continuing in a new Claude Code session on another machine) and this guide. The whole repo is in English.
+The README (day-to-day commands and current status), [HOW-IT-WORKS.md](HOW-IT-WORKS.md) (technical reference) and this guide. The whole repo is in English.
 
 ## 6. What the end result looks like
 
