@@ -65,6 +65,6 @@ In a demo repo's GitHub Actions workflow: check out this repo, start it and rese
 - [x] `images` workflow passed, packages public, clean database snapshot committed
 - [x] Recovery from source verified on 2026-12-22: image built locally from `docker/prestashop/` with `api.prestashop-project.org` blocked, zip SHA256 `OK`, store `200`, admin login works ([how](docs/HOW-IT-WORKS.md#scenarios))
 - [x] Local run from the GHCR images verified on 2026-12-22 (macOS arm64, Colima): no login needed, store `200`, admin login works, `db-reset.sh` works
-- [x] Recovery from `images-arm64.tar.gz` verified on 2026-12-22: SHA256 matches, `docker load`, started with `--pull never`, store `200`, admin login works, `db-reset.sh` works
-- [ ] Re-run the `images` workflow so each archive contains only its own platform, then re-verify `images-arm64.tar.gz`
+- [x] Recovery from `images-arm64.tar.gz` verified on 2026-12-22 (single-platform archive from run 51102716089): SHA256 matches, only `linux/arm64` inside, `docker load`, started with `--pull never`, store `200`, admin login works, `db-reset.sh` works
+- [x] Re-running the `images` workflow keeps the verified image: `ghcr.io/maredz/prestashop:8.2.9` digest unchanged (`sha256:0ecfee84…cc46`)
 - [ ] Recovery from `images-amd64.tar.gz` on an amd64 machine (not tested yet)
