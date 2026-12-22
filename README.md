@@ -10,6 +10,8 @@ Ovaj repo je jedino mesto na koje se oslanjaju svi demo projekti: definiše tač
 
 Verzije su zaključane namerno. Menjaj ih samo svesno, jer promena verzije može da promeni izgled stranica i polomi testove.
 
+**Prvi put ovde?** Počni od [docs/VODIC.md](docs/VODIC.md): cilj projekta, šta je urađeno i zašto, i pokretanje od nule.
+
 **Kako sve ovo radi** (image-i, GHCR, workflow, lokalni build, rezerve, šta ako nešto nestane): [docs/KAKO-RADI.md](docs/KAKO-RADI.md).
 
 ## Preduslovi
